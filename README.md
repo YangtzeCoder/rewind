@@ -14,7 +14,7 @@ Rewind 是面向 AI Agent 的开源、自托管文件备份与版本管理服务
 
 ## Docker 部署
 
-从 GitHub Container Registry 拉取镜像并启动服务。首次启动前设置管理员初始密码；镜像默认通过 `--data-dir /data` 将数据保存在 Docker Volume 中。自定义数据目录时，可在镜像名后指定 `serve --data-dir <目录>` 并挂载对应目录。
+从 GitHub Container Registry 拉取镜像并启动服务。首次启动前需设置管理员初始密码，默认将数据保存在 `/data`（Docker Volume）：
 
 ```bash
 export REWIND_ADMIN_PASSWORD='替换为强密码'
@@ -25,26 +25,24 @@ docker run -d --name rewind \
   ghcr.io/yangtzecoder/rewind:latest
 ```
 
-发布版本也可使用对应版本标签，例如 `ghcr.io/yangtzecoder/rewind:v1.2.3`。首次启动后，管理员密码保存在数据目录中，之后更改环境变量不会覆盖已有密码。
+可使用指定版本标签（如 `ghcr.io/yangtzecoder/rewind:v1.2.3`）；自定义数据目录时可在镜像名后传入 `serve --data-dir <目录>` 并挂载对应卷。首次初始化后，管理员密码保存在数据目录中，后续修改环境变量不会覆盖已有密码。
 
 ## 安装 Agent Skill
 
-需要 Node.js（`npx skills` 要求 Node.js 22.20 或更新版本）以及运行 Skill 辅助脚本所需的 Python 3。从项目目录执行以下命令，按提示选择需要安装的 Agent：
+需要 Node.js（`npx skills` 要求 Node.js 22.20 及以上）和 Python 3。在项目目录执行以下命令，按提示选择要安装的 Agent：
 
 ```bash
 npx skills add https://github.com/YangtzeCoder/rewind
 ```
 
-添加 `-g` 可安装到用户级目录。也可以使用已部署 Skill 分发资源的 Rewind 服务地址安装；该地址的 HTTPS 和流量须指向该服务。
+添加 `-g` 可安装到用户级目录；也可直接通过已部署 Rewind 服务的 HTTPS 地址安装。
 
 ## 配置和使用
 
-1. 在 Rewind 管理后台创建项目和 API Token，记下项目 ID。新创建的 Token 可在管理后台再次查看，且可访问所有项目的 Agent 接口。升级前创建的 Token 因只保存了不可逆哈希而无法查看；如需重新获取明文，请新建 Token。
-2. 告诉 Agent 使用 Rewind。首次使用时，Agent 会询问服务地址和项目 ID，并通过其平台提供的安全密钥输入方式接收 Token，帮你写入配置。不要将 Token 粘贴到普通聊天中。如果 Agent 平台无法安全接收并传递 Token，Agent 会说明限制并停止配置。
-3. Rewind Skill 支持全局及项目级配置，可在首次使用时选择配置方式。配置包含凭证，请勿提交或分享。
-4. 对 Agent 说“备份 `docs/design.md`”“查看 `docs/design.md` 的备份历史”，或“将它恢复到指定版本”。配置写入本身不能验证服务地址、项目或 Token；实际 API 操作成功后才算验证成功。覆盖本地文件前，Agent 会说明版本和路径并请求确认。
-
-用户可以在所用 Agent 支持的项目指令文件中规定备份时机，例如“修改需求文档前先使用 Rewind 备份”。Skill 本身不设置自动备份规则；Agent 是否自动执行取决于它是否读取并遵循相应指令。默认以项目内相对路径作为文件 key；目录不会自动递归备份。
+1. 在 Rewind 管理后台创建项目和全局 API Token，记录项目 ID。
+2. 告知 Agent 使用 Rewind，按引导完成服务地址、项目 ID 和 Token 配置（支持全局或项目级配置）。请通过 Agent 平台的安全密钥输入方式提供 Token，切勿粘贴到普通聊天或提交配置文件。
+3. 直接向 Agent 发起请求，例如“备份 `docs/design.md`”“查看 `docs/design.md` 的备份历史”或“恢复到指定版本”。
+4. 如需自动备份时机，可在所用 Agent 的项目指令文件中自行约定；详细配置规则与交互行为见 [Rewind Skill 说明](skills/rewind/SKILL.md)。
 
 ## 开源协议
 
