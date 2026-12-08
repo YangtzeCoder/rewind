@@ -18,8 +18,8 @@ type BackupStore struct{ db *sql.DB }
 
 func NewBackupStore(db *sql.DB) *BackupStore { return &BackupStore{db: db} }
 
-// History returns versions in insertion order, newest first, for an existing file.
-func (s *BackupStore) History(ctx context.Context, projectID, key string, limit, offset int64) ([]Backup, error) {
+// History returns all versions in insertion order, newest first, for an existing file.
+func (s *BackupStore) History(ctx context.Context, projectID, key string) ([]Backup, error) {
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
 		return nil, err
@@ -34,7 +34,7 @@ func (s *BackupStore) History(ctx context.Context, projectID, key string, limit,
 		return nil, err
 	}
 	rows, err := tx.QueryContext(ctx, `SELECT id, size, description, created_at FROM versions
-WHERE file_id = ? ORDER BY sequence DESC LIMIT ? OFFSET ?`, fileID, limit, offset)
+WHERE file_id = ? ORDER BY sequence DESC`, fileID)
 	if err != nil {
 		return nil, err
 	}

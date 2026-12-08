@@ -3,8 +3,6 @@ package server
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"math"
-	"strconv"
 	"strings"
 	"time"
 
@@ -61,17 +59,7 @@ func (h *tokenHandler) create(c *gin.Context) {
 }
 
 func (h *tokenHandler) list(c *gin.Context) {
-	page, err := paginationValue(c, "page", 1, math.MaxInt64)
-	if err != nil {
-		failure(c, errInvalidArgument, "invalid pagination parameters")
-		return
-	}
-	size, err := paginationValue(c, "page_size", 20, 100)
-	if err != nil || page-1 > math.MaxInt64/size {
-		failure(c, errInvalidArgument, "invalid pagination parameters")
-		return
-	}
-	tokens, err := h.store.List(c.Request.Context(), size, (page-1)*size)
+	tokens, err := h.store.List(c.Request.Context())
 	if err != nil {
 		internalError(c)
 		return
@@ -101,21 +89,6 @@ func (h *tokenHandler) secret(c *gin.Context) {
 	}
 	c.Header("Cache-Control", "no-store")
 	success(c, gin.H{"token": value})
-}
-
-func paginationValue(c *gin.Context, name string, fallback, max int64) (int64, error) {
-	values, exists := c.Request.URL.Query()[name]
-	if !exists {
-		return fallback, nil
-	}
-	if len(values) != 1 {
-		return 0, strconv.ErrSyntax
-	}
-	value, err := strconv.ParseInt(values[0], 10, 64)
-	if err != nil || value < 1 || value > max {
-		return 0, strconv.ErrSyntax
-	}
-	return value, nil
 }
 
 func (h *tokenHandler) delete(c *gin.Context) {

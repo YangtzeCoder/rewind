@@ -50,19 +50,24 @@ func (s *ProjectStore) GetFile(ctx context.Context, projectID, fileID string) (P
 	return f, err
 }
 
-// ListFiles verifies the project and reads the page in the same snapshot.
-func (s *ProjectStore) ListFiles(ctx context.Context, projectID, keyFilter string, limit, offset int64) ([]ProjectFile, error) {
+// ListFiles verifies the project and reads the page and total in the same snapshot.
+func (s *ProjectStore) ListFiles(ctx context.Context, projectID, keyFilter string, limit, offset int64) ([]ProjectFile, int64, error) {
 	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer tx.Rollback()
 	var exists bool
 	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM projects WHERE id = ?)`, projectID).Scan(&exists); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	if !exists {
-		return nil, ErrNotFound
+		return nil, 0, ErrNotFound
+	}
+	var total int64
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM files
+WHERE project_id = ? AND (? = '' OR instr(key, ?) > 0)`, projectID, keyFilter, keyFilter).Scan(&total); err != nil {
+		return nil, 0, err
 	}
 	rows, err := tx.QueryContext(ctx, `SELECT f.id, f.key, f.created_at, f.updated_at,
 (SELECT COUNT(*) FROM versions WHERE file_id = f.id),
@@ -72,14 +77,14 @@ FROM files f LEFT JOIN versions v ON v.sequence =
 WHERE f.project_id = ? AND (? = '' OR instr(f.key, ?) > 0)
 ORDER BY f.updated_at DESC, f.id DESC LIMIT ? OFFSET ?`, projectID, keyFilter, keyFilter, limit, offset)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	files := make([]ProjectFile, 0)
 	for rows.Next() {
 		var f ProjectFile
 		if err := rows.Scan(&f.ID, &f.Key, &f.CreatedAt, &f.UpdatedAt, &f.VersionCount, &f.TotalSize, &f.LatestVersionID, &f.LatestSize, &f.LatestTime); err != nil {
 			rows.Close()
-			return nil, err
+			return nil, 0, err
 		}
 		files = append(files, f)
 	}
@@ -88,12 +93,12 @@ ORDER BY f.updated_at DESC, f.id DESC LIMIT ? OFFSET ?`, projectID, keyFilter, k
 		err = closeErr
 	}
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	if err := tx.Commit(); err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	return files, nil
+	return files, total, nil
 }
 
 func (s *ProjectStore) Create(ctx context.Context, p Project) error {
@@ -101,23 +106,42 @@ func (s *ProjectStore) Create(ctx context.Context, p Project) error {
 	return err
 }
 
-func (s *ProjectStore) List(ctx context.Context, limit, offset int64) ([]Project, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT p.id, p.name, p.description, p.created_at, p.updated_at,
+func (s *ProjectStore) List(ctx context.Context, limit, offset int64) ([]Project, int64, error) {
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, 0, err
+	}
+	defer tx.Rollback()
+	var total int64
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM projects`).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT p.id, p.name, p.description, p.created_at, p.updated_at,
 (SELECT COALESCE(SUM(v.size), 0) FROM files f JOIN versions v ON v.file_id = f.id WHERE f.project_id = p.id)
 FROM projects p ORDER BY p.created_at DESC, p.id DESC LIMIT ? OFFSET ?`, limit, offset)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	defer rows.Close()
 	projects := make([]Project, 0)
 	for rows.Next() {
 		var p Project
 		if err := rows.Scan(&p.ID, &p.Name, &p.Description, &p.CreatedAt, &p.UpdatedAt, &p.TotalSize); err != nil {
-			return nil, err
+			rows.Close()
+			return nil, 0, err
 		}
 		projects = append(projects, p)
 	}
-	return projects, rows.Err()
+	err = rows.Err()
+	if closeErr := rows.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return nil, 0, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, 0, err
+	}
+	return projects, total, nil
 }
 
 func (s *ProjectStore) Get(ctx context.Context, id string) (Project, error) {

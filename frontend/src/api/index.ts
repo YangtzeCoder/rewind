@@ -9,6 +9,7 @@ import type {
   FileListOptions,
   LoginResult,
   Pagination,
+  PaginatedResponse,
   Project,
   ProjectListItem,
   ProjectFile,
@@ -134,7 +135,8 @@ export function createApiClient(options: ApiClientOptions = {}) {
       request<void>('/auth/password', json('POST', { current_password, new_password })),
     me: () => request<{ username: string }>('/auth/me'),
     dashboard: () => request<Dashboard>('/dashboard'),
-    listProjects: (params?: Pagination) => request<ProjectListItem[]>(`/projects${query(params)}`),
+    listProjects: (params?: Pagination) =>
+      request<PaginatedResponse<ProjectListItem>>(`/projects${query(params)}`),
     createProject: (input: ProjectInput) => request<Project>('/projects', json('POST', input)),
     getProject: (id: string) => request<Project>(`/projects/${encodeURIComponent(id)}`),
     updateProject: (id: string, input: ProjectUpdate) =>
@@ -142,12 +144,14 @@ export function createApiClient(options: ApiClientOptions = {}) {
     deleteProject: (id: string) =>
       request<void>(`/projects/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     listFiles: (projectId: string, params?: FileListOptions) =>
-      request<ProjectFile[]>(`/projects/${encodeURIComponent(projectId)}/files${query(params)}`),
+      request<PaginatedResponse<ProjectFile>>(
+        `/projects/${encodeURIComponent(projectId)}/files${query(params)}`,
+      ),
     getFile: (projectId: string, fileId: string) =>
       request<FileDetail>(
         `/projects/${encodeURIComponent(projectId)}/files/${encodeURIComponent(fileId)}`,
       ),
-    listTokens: (params?: Pagination) => request<ApiToken[]>(`/tokens${query(params)}`),
+    listTokens: () => request<ApiToken[]>('/tokens'),
     createToken: (name: string) => request<CreatedApiToken>('/tokens', json('POST', { name })),
     getTokenSecret: (id: string) =>
       request<{ token: string }>(`/tokens/${encodeURIComponent(id)}/secret`),

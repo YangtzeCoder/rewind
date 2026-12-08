@@ -10,7 +10,6 @@ const api = useAuthStore().api
 const route = useRoute()
 const file = ref<FileDetail>()
 const versions = ref<BackupVersion[]>([])
-const page = ref(1)
 const loading = ref(false)
 const error = ref('')
 const downloading = ref('')
@@ -31,8 +30,6 @@ async function load() {
     const history = await api.backupHistory({
       project_id: id,
       key: detail.key,
-      page: page.value,
-      page_size: 20,
     })
     if (request === requestNumber) {
       file.value = detail
@@ -56,15 +53,10 @@ async function download(versionId: string) {
     downloading.value = ''
   }
 }
-function changePage(delta: number) {
-  page.value += delta
-  void load()
-}
 watch(
   () => [route.params.id, route.params.fileId],
   ([id, fileId]) => {
     if (id && fileId) {
-      page.value = 1
       void load()
     }
   },
@@ -117,15 +109,8 @@ watch(
             </el-button>
           </template>
         </el-table-column>
-        <template #empty><el-empty description="没有更多版本。" /></template>
+        <template #empty><el-empty description="还没有备份版本。" /></template>
       </el-table>
-      <div class="pagination">
-        <el-button :disabled="page === 1 || loading" @click="changePage(-1)">上一页</el-button>
-        <span>第 {{ page }} 页</span>
-        <el-button :disabled="versions.length < 20 || loading" @click="changePage(1)">
-          下一页
-        </el-button>
-      </div>
     </el-card>
     <BackupPreviewDialog ref="preview" />
   </section>

@@ -3,6 +3,11 @@ export interface Pagination {
   page_size?: number
 }
 
+export interface PaginatedResponse<T> {
+  items: T[]
+  total: number
+}
+
 export interface LoginResult {
   token: string
   expires_at: string
@@ -75,7 +80,7 @@ export interface CreatedApiToken {
   token: string
 }
 
-export interface BackupHistoryRequest extends Pagination {
+export interface BackupHistoryRequest {
   project_id: string
   key: string
 }

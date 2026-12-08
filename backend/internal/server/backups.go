@@ -4,10 +4,8 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"io"
-	"math"
 	"mime"
 	"net/http"
 	"strconv"
@@ -77,10 +75,8 @@ func backupAuth(tokens *database.TokenStore, authService *auth.Service) gin.Hand
 
 func (h *backupHandler) history(c *gin.Context) {
 	type backupHistoryRequest struct {
-		ProjectID string          `json:"project_id"`
-		Key       string          `json:"key"`
-		Page      json.RawMessage `json:"page"`
-		PageSize  json.RawMessage `json:"page_size"`
+		ProjectID string `json:"project_id"`
+		Key       string `json:"key"`
 	}
 	var input backupHistoryRequest
 	if c.ShouldBindJSON(&input) != nil {
@@ -91,14 +87,7 @@ func (h *backupHandler) history(c *gin.Context) {
 		failure(c, errInvalidArgument, "project_id and key are required")
 		return
 	}
-	page, size := int64(1), int64(20)
-	if (input.Page != nil && (json.Unmarshal(input.Page, &page) != nil || string(input.Page) == "null")) ||
-		(input.PageSize != nil && (json.Unmarshal(input.PageSize, &size) != nil || string(input.PageSize) == "null")) ||
-		page < 1 || size < 1 || size > 100 || page-1 > math.MaxInt64/size {
-		failure(c, errInvalidArgument, "invalid pagination parameters")
-		return
-	}
-	versions, err := h.store.History(c.Request.Context(), strings.ToLower(input.ProjectID), input.Key, size, (page-1)*size)
+	versions, err := h.store.History(c.Request.Context(), strings.ToLower(input.ProjectID), input.Key)
 	if err != nil {
 		if errors.Is(err, database.ErrNotFound) {
 			failure(c, errNotFound, "file not found")

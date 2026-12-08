@@ -62,9 +62,7 @@ Content-Type: application/json
 
 {
   "project_id": "{{createProject.response.body.$.data.id}}",
-  "key": "docs/PRD.md",
-  "page": 1,
-  "page_size": 20
+  "key": "docs/PRD.md"
 }
 
 ### 下载上传的版本：也可以使用登录 Token

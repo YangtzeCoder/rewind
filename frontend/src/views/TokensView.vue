@@ -7,7 +7,6 @@ import { errorMessage, formatDate } from './helpers'
 
 const api = useAuthStore().api
 const tokens = ref<ApiToken[]>([])
-const page = ref(1)
 const name = ref('')
 const createdToken = ref('')
 const creating = ref(false)
@@ -23,7 +22,7 @@ async function load() {
   error.value = ''
   tokens.value = []
   try {
-    tokens.value = await api.listTokens({ page: page.value, page_size: 20 })
+    tokens.value = await api.listTokens()
   } catch (e) {
     error.value = errorMessage(e)
   } finally {
@@ -38,7 +37,6 @@ async function create() {
     const result = await api.createToken(name.value)
     createdToken.value = result.token
     name.value = ''
-    page.value = 1
     await load()
   } catch (e) {
     error.value = errorMessage(e)
@@ -63,7 +61,6 @@ async function remove(token: ApiToken) {
   }
   try {
     await api.deleteToken(token.id)
-    if (tokens.value.length === 1 && page.value > 1) page.value--
     await load()
   } catch (e) {
     error.value = errorMessage(e)
@@ -104,10 +101,6 @@ function dismissCreatedToken() {
 }
 function clearViewedToken() {
   viewedToken.value = null
-}
-function changePage(delta: number) {
-  page.value += delta
-  void load()
 }
 onMounted(load)
 </script>
@@ -176,17 +169,8 @@ onMounted(load)
             <el-button link type="danger" @click="remove(row)">删除</el-button>
           </template>
         </el-table-column>
-        <template #empty>
-          <el-empty :description="page === 1 ? '还没有 API Token。' : '没有更多 Token。'" />
-        </template>
+        <template #empty><el-empty description="还没有 API Token。" /></template>
       </el-table>
-      <div class="pagination">
-        <el-button :disabled="page === 1 || loading" @click="changePage(-1)">上一页</el-button>
-        <span>第 {{ page }} 页</span>
-        <el-button :disabled="tokens.length < 20 || loading" @click="changePage(1)">
-          下一页
-        </el-button>
-      </div>
     </el-card>
     <el-dialog
       v-model="secretDialogVisible"

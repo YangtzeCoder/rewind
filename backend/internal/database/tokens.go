@@ -27,8 +27,8 @@ func (s *TokenStore) Create(ctx context.Context, token APIToken, hash, value str
 	return err
 }
 
-func (s *TokenStore) List(ctx context.Context, limit, offset int64) ([]APIToken, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, name, created_at, token_value IS NOT NULL FROM api_tokens ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`, limit, offset)
+func (s *TokenStore) List(ctx context.Context) ([]APIToken, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id, name, created_at, token_value IS NOT NULL FROM api_tokens ORDER BY created_at DESC, id DESC`)
 	if err != nil {
 		return nil, err
 	}

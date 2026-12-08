@@ -7,6 +7,7 @@ import { errorMessage, formatDate, formatSize } from './helpers'
 
 const api = useAuthStore().api
 const projects = ref<ProjectListItem[]>([])
+const total = ref(0)
 const page = ref(1)
 const loading = ref(false)
 const saving = ref(false)
@@ -30,7 +31,9 @@ async function load() {
   error.value = ''
   projects.value = []
   try {
-    projects.value = await api.listProjects({ page: page.value, page_size: 20 })
+    const result = await api.listProjects({ page: page.value, page_size: 20 })
+    projects.value = result.items
+    total.value = result.total
   } catch (e) {
     error.value = errorMessage(e)
   } finally {
@@ -88,10 +91,6 @@ async function remove(project: Project) {
   } catch (e) {
     error.value = errorMessage(e)
   }
-}
-function changePage(delta: number) {
-  page.value += delta
-  void load()
 }
 onMounted(load)
 </script>
@@ -169,13 +168,15 @@ onMounted(load)
           />
         </template>
       </el-table>
-      <div class="pagination">
-        <el-button :disabled="page === 1 || loading" @click="changePage(-1)">上一页</el-button>
-        <span>第 {{ page }} 页</span>
-        <el-button :disabled="projects.length < 20 || loading" @click="changePage(1)">
-          下一页
-        </el-button>
-      </div>
+      <el-pagination
+        v-model:current-page="page"
+        class="pagination"
+        :disabled="loading"
+        :page-size="20"
+        :total="total"
+        layout="total, prev, pager, next, jumper"
+        @current-change="load"
+      />
     </el-card>
   </section>
 </template>

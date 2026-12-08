@@ -10,6 +10,7 @@ const api = useAuthStore().api
 const route = useRoute()
 const project = ref<Project>()
 const files = ref<ProjectFile[]>([])
+const total = ref(0)
 const page = ref(1)
 const search = ref('')
 const activeSearch = ref('')
@@ -23,11 +24,13 @@ async function loadFiles() {
   error.value = ''
   files.value = []
   try {
-    files.value = await api.listFiles(id(), {
+    const result = await api.listFiles(id(), {
       page: page.value,
       page_size: 20,
       key: activeSearch.value,
     })
+    files.value = result.items
+    total.value = result.total
   } catch (e) {
     error.value = errorMessage(e)
   } finally {
@@ -60,10 +63,6 @@ async function download(versionId: string) {
   } finally {
     downloading.value = ''
   }
-}
-function changePage(delta: number) {
-  page.value += delta
-  void loadFiles()
 }
 function saveListState() {
   try {
@@ -186,13 +185,15 @@ watch(
         </el-table-column>
         <template #empty><el-empty description="没有找到文件。" /></template>
       </el-table>
-      <div class="pagination">
-        <el-button :disabled="page === 1 || loading" @click="changePage(-1)">上一页</el-button>
-        <span>第 {{ page }} 页</span>
-        <el-button :disabled="files.length < 20 || loading" @click="changePage(1)">
-          下一页
-        </el-button>
-      </div>
+      <el-pagination
+        v-model:current-page="page"
+        class="pagination"
+        :disabled="loading"
+        :page-size="20"
+        :total="total"
+        layout="total, prev, pager, next, jumper"
+        @current-change="loadFiles"
+      />
     </el-card>
 
     <BackupPreviewDialog ref="preview" />

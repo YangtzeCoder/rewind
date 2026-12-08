@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"strconv"
 	"strings"
 	"time"
 
@@ -66,7 +67,7 @@ func (h *projectHandler) listFiles(c *gin.Context) {
 	if len(filters) == 1 {
 		filter = filters[0]
 	}
-	files, err := h.store.ListFiles(c.Request.Context(), strings.ToLower(c.Param("project_id")), filter, size, (page-1)*size)
+	files, total, err := h.store.ListFiles(c.Request.Context(), strings.ToLower(c.Param("project_id")), filter, size, (page-1)*size)
 	if err != nil {
 		projectError(c, err)
 		return
@@ -96,7 +97,7 @@ func (h *projectHandler) listFiles(c *gin.Context) {
 		}
 		result = append(result, item)
 	}
-	success(c, result)
+	success(c, gin.H{"items": result, "total": total})
 }
 
 func (h *projectHandler) create(c *gin.Context) {
@@ -150,7 +151,7 @@ func (h *projectHandler) list(c *gin.Context) {
 		failure(c, errInvalidArgument, "invalid pagination parameters")
 		return
 	}
-	projects, err := h.store.List(c.Request.Context(), size, (page-1)*size)
+	projects, total, err := h.store.List(c.Request.Context(), size, (page-1)*size)
 	if err != nil {
 		internalError(c)
 		return
@@ -169,7 +170,7 @@ func (h *projectHandler) list(c *gin.Context) {
 			CreatedAt: time.UnixMilli(p.CreatedAt).UTC().Format(time.RFC3339Nano),
 			UpdatedAt: time.UnixMilli(p.UpdatedAt).UTC().Format(time.RFC3339Nano), TotalSize: p.TotalSize})
 	}
-	success(c, result)
+	success(c, gin.H{"items": result, "total": total})
 }
 
 func (h *projectHandler) get(c *gin.Context) {
@@ -249,4 +250,19 @@ func projectError(c *gin.Context, err error) {
 		return
 	}
 	internalError(c)
+}
+
+func paginationValue(c *gin.Context, name string, fallback, max int64) (int64, error) {
+	values, exists := c.Request.URL.Query()[name]
+	if !exists {
+		return fallback, nil
+	}
+	if len(values) != 1 {
+		return 0, strconv.ErrSyntax
+	}
+	value, err := strconv.ParseInt(values[0], 10, 64)
+	if err != nil || value < 1 || value > max {
+		return 0, strconv.ErrSyntax
+	}
+	return value, nil
 }
