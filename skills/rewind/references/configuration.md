@@ -4,7 +4,7 @@
 
 ## 仅补项目 ID
 
-项目配置文件不存在，且脚本只报告缺少 `project_id` 时，URL 和 Token 已可用。只向用户询问项目 ID，并将它保存到当前项目。
+脚本只报告缺少 `project_id` 时，只补当前项目 ID。用户要切换项目并沿用现有 URL 和 Token 时也用此命令。ID 未知时只询问 ID，省略 `--scope`、`--url` 和 `--token-stdin`。
 
 ```sh
 python3 "<skill-directory>/scripts/rewind.py" --project-root ROOT configure --project PROJECT_ID
@@ -16,20 +16,18 @@ python3 "<skill-directory>/scripts/rewind.py" --project-root ROOT configure --pr
 
 | `--scope` | 保存方式 |
 | --- | --- |
-| `shared`（默认推荐） | 项目 ID 保存在当前项目，URL 和 Token 保存在全局供各项目共用。 |
+| `shared`（推荐） | 项目配置仅保留项目 ID，全局配置仅保留 URL 和 Token。会清除原有全局默认项目 ID。 |
 | `local` | URL、Token 和项目 ID 都保存在当前项目。 |
 | `global` | URL、Token 和默认项目 ID 都保存在全局。未设置本地项目 ID 的项目使用此默认值。 |
 
-将 `SCOPE` 替换为选定的值。由 Agent 执行命令，通过平台的安全密钥输入接收 Token，并经安全的非交互标准输入流传给脚本。Token 必须避开普通聊天、命令和工具调用参数、终端输出及工具日志。只有平台同时支持安全接收和传输时才执行。否则向用户说明限制并停止配置，不要要求用户代为执行命令或声称配置成功。
+显式传入选定的 `--scope`，带 URL 时省略它会写入 `local`。仅在平台能通过安全密钥输入接收 Token，并经安全的非交互标准输入传给脚本时执行。不得经由工具参数、终端输出或工具日志传递 Token。若平台不支持，说明限制并停止配置，不要求用户代执行。
 
 ```sh
 python3 "<skill-directory>/scripts/rewind.py" --project-root ROOT configure --scope SCOPE --project PROJECT_ID --url URL --token-stdin
 ```
 
-Token 缺失或失效时，按同样的安全输入流程设置或更换。
-
 ## 写入后
 
 配置写入成功后，继续用户原先请求的操作。实际 API 操作成功后才报告配置已验证。
 
-请勿读取、输出、提交、分享或备份配置文件。脚本会为项目配置添加 Git 忽略规则，提醒用户已经被 Git 跟踪的文件仍会被跟踪。
+写入项目配置时，脚本会添加 Git 忽略规则。提醒用户已被 Git 跟踪的文件仍会被跟踪。

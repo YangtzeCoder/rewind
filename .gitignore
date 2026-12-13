@@ -3,3 +3,6 @@ backend/data/
 .vscode/
 /build/
 /backend/internal/server/web/dist/
+/.agents/skills/*
+!/.agents/skills/publish-release
+skills-lock.json

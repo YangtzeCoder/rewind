@@ -1,21 +1,19 @@
 # 查询和恢复版本
 
-从项目根目录运行以下命令。从其他目录执行时，在子命令前加 `--project-root ROOT`。相对输出路径以命令的工作目录为准。
-
 ## 查看历史
 
 ```sh
 python3 "<skill-directory>/scripts/rewind.py" history --key KEY
 ```
 
-使用备份时的 key，保持大小写一致。报告版本 ID、时间、描述和大小。第一页的第一条是最新版本，按需加 `--page N` 获取后续页面。
+沿用备份时的 key，保留大小写和 `/`。服务端一次返回全部版本，按版本序号降序排列，第一项是最新备份。无需翻页。按需列出 `version_id`、`created_at`（UTC）、`description` 和 `size`（字节）。
 
 ## 恢复或另存
 
-确认用户要恢复的版本。版本不明确时，先查询历史并请用户选择。
+- [ ] 用户给出版本 ID 时直接使用。指定“最新”时查询历史取第一项。无法唯一确定版本时，列出候选让用户选择。
+- [ ] 确定原路径或副本路径。若目标已存在，只有用户明确确认该版本和覆盖路径后才加 `--force`。
+- [ ] 执行下载。成功后报告 `version_id`、`output` 和 `size`，失败时说明原因。
 
 ```sh
 python3 "<skill-directory>/scripts/rewind.py" download --version VERSION_ID --output PATH
 ```
-
-`PATH` 可指定原路径或副本路径。如果目标文件已存在，先向用户说明选定的版本和路径，取得确认后才加 `--force`。根据脚本的退出状态和输出报告恢复结果，下载失败时说明原因。

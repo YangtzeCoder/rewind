@@ -1,22 +1,25 @@
 ---
 name: rewind
-description: 根据用户请求或指令，将本地文件备份到 Rewind 服务、查看版本历史或恢复指定版本。
+description: 使用 Rewind 备份本地文件、查询备份历史、恢复或另存历史版本，以及配置 Rewind 服务和项目。用户要求“备份这个文件”“看看之前备份了哪些版本”“把上次备份另存一份”或项目指令要求编辑前备份时使用。仅查看 Git 历史、回退提交或在本地复制文件时不触发。
 ---
 
 # Rewind
 
-按用户的请求或指令使用 Rewind 备份、查看历史或恢复文件。备份时机由用户请求或项目指令决定。
+从项目根目录运行 Python 3 脚本，`<skill-directory>` 指已安装的 Skill 目录。在其他目录运行时，将 `--project-root ROOT` 放在子命令前。它指定项目配置和默认 key 的根目录，输入、输出的相对路径仍以工作目录为准。
+
+只通过脚本使用配置。不要直接读取、展示、提交或备份凭证配置文件，也不要把 Token 写入聊天、命令参数或日志。
 
 ## 备份
 
-1. 确定当前项目根目录并从该目录运行命令。从其他目录运行时，在子命令前加 `--project-root ROOT`。相对文件路径以命令的工作目录为准。`<skill-directory>` 是已安装的 Skill 目录。
-2. 用 `python3 "<skill-directory>/scripts/rewind.py" backup FILE [FILE ...]` 备份指定文件。目录中的文件须逐个列出。需要记录备份原因时，加 `--description TEXT`。
-3. 默认以项目内相对路径为 key，区分大小写。文件位于项目外或无法确定稳定的相对路径时，向用户确认 key，并用 `--key KEY` 单独备份该文件。
-4. 逐项报告结果，包括成功项的版本 ID 和失败项的原因。批量备份有失败项时仍应检查标准输出中的 JSON 结果。命令没有输出 JSON 时，查看标准错误。编辑前的备份失败时，报告失败并按用户的指令决定是否继续编辑。
+```sh
+python3 "<skill-directory>/scripts/rewind.py" backup FILE [FILE ...]
+```
 
-请勿读取、输出或备份凭证配置文件，也不要在聊天、命令参数或日志中记录凭证。
+1. 按用户或项目指令确定备份时机和文件范围。目录须展开为文件列表。需要记录原因时加 `--description "说明"`。
+2. 默认 key 是文件解析后的项目相对路径，使用 `/` 并区分大小写，例如 `docs/Design.md`。项目外文件或相对路径不稳定时，与用户确认 key，用 `--key KEY` 单独备份该文件。
+3. 即使退出码为 1，也要逐项检查标准输出的 JSON 数组。按文件报告成功项的 `data.version_id` 和失败项的 `error`。没有 JSON 时查看标准错误。编辑前备份失败时，按用户指令决定是否继续，要求备份成功后才能修改的文件先暂停编辑。
 
 ## 按需查阅
 
-- 首次配置、配置报错或 Token 缺失或失效时，查阅[配置 Rewind](references/configuration.md)。
-- 查看历史或恢复文件时，查阅[查询和恢复版本](references/versions.md)。
+- 首次配置、更换项目或凭证、配置报错时，查阅[配置 Rewind](references/configuration.md)。
+- 查询历史、恢复或另存时，查阅[查询和恢复版本](references/versions.md)。
